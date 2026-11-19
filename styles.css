@@ -325,3 +325,218 @@ figure figcaption {
   text-align: center;
   margin-top: 0.4rem;
 }
+
+/* ==========================================================================
+   Project additions (ZJUI Meta)
+   Components the template does not have, written in the template's own
+   style: same variables, Noto Sans, light borders, 8px radius, centred.
+   ========================================================================== */
+
+:root {
+  --color-gate: #f28c28;   /* gate orange, used for the learned block */
+}
+
+/* ---------- Teaser video (same look as .teaser-img) ---------- */
+.hero-teaser video {
+  width: 100%;
+  max-width: 860px;
+  border-radius: 10px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+}
+.teaser-caption {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  max-width: 860px;
+  margin: 0.6rem auto 0;
+  text-align: center;
+}
+
+/* ---------- Headline numbers ---------- */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+  text-align: center;
+}
+.stats-row .stat p { margin: 0; }
+.stats-row .num {
+  display: block;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--color-link);
+  line-height: 1.2;
+}
+.stats-row .label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  line-height: 1.4;
+  margin-top: 0.3rem;
+}
+
+/* ---------- Two videos side by side ---------- */
+.video-item h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--color-heading);
+  margin-bottom: 0.6rem;
+}
+.video-item .quarto-video { margin-bottom: 0.4rem; }
+.video-item p {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  margin: 0.3rem 0 0;
+}
+.video-links a { margin: 0 0.5rem; }
+
+/* ---------- Sub-headings inside content ---------- */
+.content-text h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-heading);
+  margin: 1.75rem 0 0.75rem;
+  text-align: left;
+}
+
+/* ---------- Pipeline diagrams ---------- */
+.pipeline {
+  display: flex;
+  align-items: stretch;
+  gap: 1.6rem;
+  margin: 0.5rem 0 0.25rem;
+}
+.pipeline .step {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0.75rem 0.8rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+.pipeline .step p { margin: 0; }
+.pipeline .step strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.92rem;
+  color: var(--color-heading);
+}
+.pipeline .step:not(:last-child)::after {
+  content: "\2192";
+  position: absolute;
+  top: 50%;
+  right: -1.3rem;
+  transform: translateY(-50%);
+  font-size: 1rem;
+  color: var(--color-text-muted);
+}
+.pipeline .step.is-solver {
+  border: 2px solid var(--color-link);
+}
+.pipeline .step.is-learned {
+  border: 2px solid var(--color-gate);
+}
+.pipeline-caption {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  text-align: center;
+  margin: 0.5rem 0 1.5rem;
+}
+
+/* ---------- Tables ---------- */
+.table-wrap {
+  overflow-x: auto;
+  margin: 0.5rem 0 1.75rem;
+}
+.table-wrap table {
+  width: 100%;
+  min-width: 620px;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0.4rem;
+}
+.table-wrap th { font-weight: 600; }
+.table-wrap .table-note {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 0.45em;
+}
+.swatch.mpcc { background: #2a78d6; }
+.swatch.nn { background: #eb6834; }
+
+/* ---------- Note box ---------- */
+.note {
+  background: var(--color-section-alt);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 0.9rem 1.15rem;
+  margin: 1.25rem 0;
+}
+.note p:last-child { margin-bottom: 0; }
+
+/* ---------- Wide figure + captions ---------- */
+.wide-figure img {
+  width: 100%;
+  border-radius: 8px;
+}
+.figure-note {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  text-align: center;
+  margin-top: 0.4rem;
+}
+
+/* ---------- In-progress sections ---------- */
+.in-progress {
+  max-width: 800px;
+  margin: 0 auto;
+  border: 2px dashed var(--color-border);
+  border-radius: 8px;
+  padding: 1.1rem 1.4rem 0.4rem;
+  font-size: 1rem;
+  line-height: 1.8;
+  text-align: left;
+}
+.in-progress ul { padding-left: 1.25rem; }
+.in-progress li { margin-bottom: 0.5rem; }
+.in-progress .status {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: var(--color-section-alt);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 0.1rem 0.7rem;
+  margin-bottom: 0.6rem;
+}
+
+/* ---------- Display math: scroll instead of overflowing ---------- */
+mjx-container[display="true"] {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+@media (max-width: 768px) {
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+  .pipeline { flex-direction: column; gap: 1.4rem; }
+  .pipeline .step:not(:last-child)::after {
+    content: "\2193";
+    top: auto;
+    right: auto;
+    bottom: -1.3rem;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}

@@ -1,6 +1,8 @@
 project:
   type: website
   output-dir: docs
+  resources:
+    - static/
 
 website:
   title: "ECE 484 Drone Race by ZJUI Meta"
