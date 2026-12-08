@@ -1,6 +1,6 @@
 ---
 pagetitle: "Crazy Drone | ECE 484 Team ZJUI Meta"
-description: "Attitude- and state-based control of a Crazyflie 2.1. Under every stress test of the course README, a contouring MPC finishes 495/506 simulated races and a 35k-parameter network distilled from it 468/506. MPCC flies the basic track on the real drone, and a state-mode position controller survives 40/40 simulated stress tests and hovers on hardware."
+description: "Attitude- and state-based control of a Crazyflie 2.1. Under every stress test of the course README, a contouring MPC finishes 495/506 simulated races and a 35k-parameter network distilled from it 468/506. On a real Crazyflie both fly five laps through the lab's four ring gates (MPCC 32.0 s, network 37.6 s), and a state-mode position controller survives 40/40 simulated stress tests and hovers on hardware."
 format:
   html:
     toc: false
@@ -67,8 +67,8 @@ Our MPCC flies a 43 g **Crazyflie** through gate courses at up to 2.8 m/s. The l
   <a href="#evaluation">Evaluation</a>
   <a href="#methods">Methods</a>
   <a href="#results">Results</a>
+  <a href="#hardware">Real flights</a>
   <a href="#state-based-controller">State control</a>
-  <a href="#hardware">Hardware</a>
   <a href="#team">Team</a>
 </nav>
 ```
@@ -129,12 +129,12 @@ Takes off, holds its position and moves in 0.1 m steps; the onboard controller d
 
 ::: {.stat}
 [312/330]{.num}
-[Distilled network, same races, on tracks never seen in training]{.label}
+[Distilled network, same races, on tracks never seen in training; 0.36 ms per step]{.label}
 :::
 
 ::: {.stat}
-[0.36 ms]{.num}
-[Network control step, vs. 0.95 ms for MPCC (median, whole step, one core)]{.label}
+[32.0 s]{.num}
+[MPCC, 5 laps through 4 ring gates on the real Crazyflie (network: 37.6 s)]{.label}
 :::
 
 ::: {.stat}
@@ -190,7 +190,7 @@ MPCC and the network fly all three tracks; the state controller holds and steps 
 
 ### Hardware on a basic track
 
-MPCC flies the lab's basic track on the real drone; the state controller hovers and steps.
+MPCC and the network each fly 5 laps through the lab's 4 ring gates; the state controller hovers and steps.
 :::
 
 ::: {.milestone}
@@ -222,29 +222,29 @@ Simulation and hardware
 
 ::: {.comparison-item .video-item}
 
-[Hardware]{.tag .is-hw}
+[Real flight]{.tag .is-hw}
 
 ### MPCC on the real drone
 
-{{< video https://www.youtube.com/embed/USjj85GFt5I >}}
+{{< video https://www.youtube.com/embed/KVOC04H3I7k >}}
 
-[[{{< fa brands youtube >}} YouTube](https://youtu.be/USjj85GFt5I) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/Rr6j5d4)]{.video-links}
+[[{{< fa brands youtube >}} YouTube](https://youtu.be/KVOC04H3I7k) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/Rr6j5d4)]{.video-links}
 
-MPCC flying a real Crazyflie 2.1 through the lab's ring gates (basic track).
+Five laps through the lab's four ring gates in 32.0 s, take-off included (laps of 5.8–7.0 s).
 
 :::
 
 ::: {.comparison-item .video-item}
 
-[Hardware]{.tag .is-hw}
+[Real flight]{.tag .is-hw}
 
-### State-based controller on the real drone
+### Distilled network on the real drone
 
-{{< video https://www.youtube.com/embed/vrF_shNfDUU >}}
+{{< video https://www.youtube.com/embed/mQDvIrkjPYo >}}
 
-[[{{< fa brands youtube >}} YouTube](https://youtu.be/vrF_shNfDUU)]{.video-links}
+[[{{< fa brands youtube >}} YouTube](https://youtu.be/mQDvIrkjPYo) [{{< fa brands bilibili >}} Bilibili](https://www.bilibili.com/video/BV1P4CuzZE8i/)]{.video-links}
 
-Takeoff, stable hover, position steps from key presses, landing.
+Same drone and course: five laps in 37.6 s (laps of 7.3–7.5 s).
 
 :::
 
@@ -280,7 +280,7 @@ Recorded with the earlier version (an ensemble of five 64×64 networks); the gre
 
 ::: {.content-text .center-note}
 
-Stress-test recordings of the state-based controller: [State-Based Controller](#state-based-controller).
+The state-based controller on the real drone: [Real Flights](#hardware); its stress-test recordings: [State-Based Controller](#state-based-controller).
 
 :::
 
@@ -576,6 +576,95 @@ Our midterm controller: a time-parameterized cubic-spline trajectory tracked by 
 
 
 <!-- ============================================================ -->
+<!-- HARDWARE -->
+<!-- ============================================================ -->
+
+::: {.section-container}
+
+::: {.eyebrow}
+Sim-to-real
+:::
+
+## Real-World Deployment {#hardware .section-title}
+
+::: {.wide-figure .is-narrow}
+![](static/images/deploy-topview-light.svg){fig-alt="Motion-capture top views of the real flights: five laps through four ring gates for MPCC (32.0 s) and the network (37.6 s)"}
+:::
+
+::: {.figure-note}
+Motion-capture trajectories of the real Crazyflie 2.1, five laps through the lab's four ring gates, from take-off on the floor to the last gate (the flights in the [videos](#videos)). Each ring is drawn from above as its two sides; the opening between them is 0.74 m wide.
+:::
+
+::: {.table-wrap}
+
+| Controller | Speed command | 5 laps [s] | Lap [s] | Max speed [m/s] | Step [ms], median / p99 / max | Gate offset [m] |
+|:--|--:|--:|--:|--:|--:|--:|
+| []{.swatch .mpcc}MPCC | 1.0 | 32.0 | 5.8–7.0 | 3.4 | 0.87 / 1.75 / 2.45 | 0.112 |
+| []{.swatch .nn}**Network (ours)** | 0.8 | **37.6** | **7.3–7.5** | **3.0** | **0.31 / 0.76 / 1.25** | **0.048** |
+
+::: {.table-note}
+One logged flight per controller. 5 laps: from the start command to the 20th gate pass, take-off included. Lap: laps 2–5. Step: the whole `compute_control` call on the lab laptop. Gate offset: maximum distance to the ring centre when passing (opening radius 0.37 m).
+:::
+
+:::
+
+::: {.takeaway-grid}
+
+::: {.takeaway}
+### Both controllers transfer
+
+MPCC, ported to the lab's ring gates, and the 35k-parameter network fly with motion-capture poses: five laps each without touching a ring.
+:::
+
+::: {.takeaway}
+### The network flies closer to the centre
+
+Its laps are slower (speed 0.8) but more consistent (7.3–7.5 s), and it passes within 0.048 m of each ring centre versus 0.112 m for MPCC.
+:::
+
+::: {.takeaway}
+### Well inside the time budget
+
+Worst real step: 2.45 ms (MPCC) and 1.25 ms (network) on the lab laptop, under the 3 ms we allow in the 10 ms period.
+:::
+
+:::
+
+::: {.content-text}
+
+### Checked in simulation before the first flight
+
+We modelled the lab's ring gates, added the real system's pose error and latency to the simulator, and ran MPCC on 30 random ring layouts under nine conditions (base, start, pose error, latency, wind, impulse, battery, motor, all). At speed 0.5, the setting chosen for the first flights, it finished **270/270** without a contact; the worst step on an idle machine was 2.77 ms. Details: [ring-gate report](static/pdfs/ring_gate_mpcc_report.pdf).
+
+### State-based controller on the real drone
+
+:::
+
+::: {.single-video}
+
+{{< video https://www.youtube.com/embed/vrF_shNfDUU >}}
+
+::: {.figure-note}
+Takeoff, stable hover, position steps from key presses at a constant height, landing. [YouTube](https://youtu.be/vrF_shNfDUU)
+:::
+
+:::
+
+::: {.content-text}
+
+### Flight software
+
+- **Kill switch.** Pressing SPACE cuts the motors at any time.
+- **Stale-pose watchdog.** Cuts the motors if no motion-capture pose arrives for more than 100 ms. It watches the raw motion-capture messages, because the estimator keeps predicting poses after the drone is lost.
+- **Radio link check.** Counts acknowledged packets and reads battery voltage and supervisor state, without ever arming the drone.
+- **Flight logs.** Every deployed flight is logged without blocking the control loop; the table above comes from these logs.
+
+:::
+
+:::
+
+
+<!-- ============================================================ -->
 <!-- STATE-BASED CONTROLLER -->
 <!-- ============================================================ -->
 
@@ -672,52 +761,6 @@ All four rendered at real-time speed. Full playlist: [YouTube](https://www.youtu
 
 
 <!-- ============================================================ -->
-<!-- HARDWARE -->
-<!-- ============================================================ -->
-
-::: {.section-container}
-
-::: {.eyebrow}
-Sim-to-real
-:::
-
-## Hardware {.section-title}
-
-::: {.hw-grid}
-
-::: {.hw-card}
-[Attitude interface]{.tag .is-hw}
-
-### MPCC on the basic track
-
-The same MPCC as in simulation flies a real Crazyflie 2.1 through the lab's ring gates, with the pose from motion capture: the sim-to-real step of the preliminary stage. [Watch the flight](#videos).
-:::
-
-::: {.hw-card}
-[State interface]{.tag .is-hw}
-
-### Position-setpoint control
-
-The state-based controller takes off, holds a stable hover, moves sideways in position steps at a constant height, and lands. [Watch the flight](#videos).
-:::
-
-:::
-
-::: {.content-text}
-
-### Flight software
-
-- **Kill switch.** Pressing SPACE cuts the motors at any time.
-- **Stale-pose watchdog.** Cuts the motors if no motion-capture pose arrives for more than 100 ms. It watches the raw motion-capture messages, because the estimator keeps predicting poses after the drone is lost.
-- **Radio link check.** Counts acknowledged packets and reads battery voltage and supervisor state, without ever arming the drone.
-- **Startup procedure.** Written instructions for motion capture, estimator and deployment in our lab setup.
-
-:::
-
-:::
-
-
-<!-- ============================================================ -->
 <!-- LIMITATIONS -->
 <!-- ============================================================ -->
 
@@ -731,7 +774,7 @@ What is left
 
 ::: {.content-text}
 
-- **Sim-to-real.** Radio and estimator delay are not modelled; forward-predicting the state over the known delay is the standard remedy. The real gates and the motion-capture gate centres also differ from the simulated geometry, while the corridor leaves only 7 cm inside an opening, so the gate model and margin have to be calibrated on the real gates.
+- **More real flights.** Each real-world number comes from one logged flight on one layout. Repeated flights, other ring layouts and real disturbances would turn the demonstration into a statistic. Ground effect, propeller wash and the real latency distribution are still not modelled.
 - **Impulses right before a gate.** A 0.4 N push 0.1 s before a 0.13 m-margin opening at full speed cannot be absorbed by a nominal MPC; a lower speed command removes most of these failures.
 - **Hard layouts.** The network never saw the slow Hybrid A\* references of the environment's random layouts; adding them to DAgger is the next step. The Hybrid A\* search itself runs in Python (1–35 s, once before take-off).
 - **Supervision.** A supervisor that hands control back to MPCC when the drone leaves the corridor would combine the network's low cost with MPCC's recovery.
