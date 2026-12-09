@@ -258,7 +258,7 @@ Same drone and course: five laps in 37.6 s (laps of 7.3–7.5 s).
 
 [[{{< fa brands youtube >}} YouTube](https://youtu.be/E5Mg6_XzqIM) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/2BIfKiX)]{.video-links}
 
-acados SQP-RTI at 100 Hz; the orange dots are the 25-stage, 1 s prediction.
+Circle track: 5/5 laps in 24.86 s. acados SQP-RTI at 100 Hz; the orange dots are the 25-stage, 1 s prediction.
 
 :::
 
@@ -272,7 +272,7 @@ acados SQP-RTI at 100 Hz; the orange dots are the 25-stage, 1 s prediction.
 
 [[{{< fa brands youtube >}} YouTube](https://youtu.be/CASnObq0pI8) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/INTonYQ)]{.video-links}
 
-Recorded with the earlier version (an ensemble of five 64×64 networks); the green curve is the 2.8 m of path the network sees.
+Circle track: 5/5 laps in 25.67 s, recorded with the earlier version (an ensemble of five 64×64 networks); the green curve is the 2.8 m of path the network sees.
 
 :::
 
@@ -613,7 +613,7 @@ One logged flight per controller. 5 laps: from the start command to the 20th gat
 ::: {.takeaway}
 ### Both controllers transfer
 
-MPCC, ported to the lab's ring gates, and the 35k-parameter network fly with motion-capture poses: five laps each without touching a ring.
+MPCC, ported to the lab's ring gates, and the 35k-parameter network fly with motion-capture poses: five laps each through the four rings.
 :::
 
 ::: {.takeaway}
