@@ -226,9 +226,9 @@ Simulation and hardware
 
 ### MPCC on the real drone
 
-{{< video https://www.youtube.com/embed/KVOC04H3I7k >}}
+{{< video https://www.youtube.com/embed/XhairU42S1o >}}
 
-[[{{< fa brands youtube >}} YouTube](https://youtu.be/KVOC04H3I7k) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/Rr6j5d4)]{.video-links}
+[[{{< fa brands youtube >}} YouTube](https://youtu.be/XhairU42S1o) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/Rr6j5d4)]{.video-links}
 
 Five laps through the lab's four ring gates in 32.0 s, take-off included (laps of 5.8–7.0 s).
 
@@ -240,9 +240,9 @@ Five laps through the lab's four ring gates in 32.0 s, take-off included (laps o
 
 ### Distilled network on the real drone
 
-{{< video https://www.youtube.com/embed/mQDvIrkjPYo >}}
+{{< video https://www.youtube.com/embed/VEDSluOzLVg >}}
 
-[[{{< fa brands youtube >}} YouTube](https://youtu.be/mQDvIrkjPYo) [{{< fa brands bilibili >}} Bilibili](https://www.bilibili.com/video/BV1P4CuzZE8i/)]{.video-links}
+[[{{< fa brands youtube >}} YouTube](https://youtu.be/VEDSluOzLVg) [{{< fa brands bilibili >}} Bilibili](https://www.bilibili.com/video/BV1P4CuzZE8i/)]{.video-links}
 
 Same drone and course: five laps in 37.6 s (laps of 7.3–7.5 s).
 
@@ -254,9 +254,9 @@ Same drone and course: five laps in 37.6 s (laps of 7.3–7.5 s).
 
 ### MPCC
 
-{{< video https://www.youtube.com/embed/E5Mg6_XzqIM >}}
+{{< video https://www.youtube.com/embed/v31VatftSkQ >}}
 
-[[{{< fa brands youtube >}} YouTube](https://youtu.be/E5Mg6_XzqIM) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/2BIfKiX)]{.video-links}
+[[{{< fa brands youtube >}} YouTube](https://youtu.be/v31VatftSkQ) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/2BIfKiX)]{.video-links}
 
 Circle track: 5/5 laps in 24.86 s. acados SQP-RTI at 100 Hz; the orange dots are the 25-stage, 1 s prediction.
 
@@ -268,9 +268,9 @@ Circle track: 5/5 laps in 24.86 s. acados SQP-RTI at 100 Hz; the orange dots are
 
 ### Distilled neural tracker
 
-{{< video https://www.youtube.com/embed/CASnObq0pI8 >}}
+{{< video https://www.youtube.com/embed/ZQCTbCbd2rc >}}
 
-[[{{< fa brands youtube >}} YouTube](https://youtu.be/CASnObq0pI8) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/INTonYQ)]{.video-links}
+[[{{< fa brands youtube >}} YouTube](https://youtu.be/ZQCTbCbd2rc) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/INTonYQ)]{.video-links}
 
 Circle track: 5/5 laps in 25.67 s, recorded with the earlier version (an ensemble of five 64×64 networks); the green curve is the 2.8 m of path the network sees.
 
