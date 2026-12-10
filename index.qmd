@@ -35,7 +35,7 @@ ECE 484 Principles of Safe Autonomy · UIUC · Fall 2026
 ::: {.button-row}
 
 [[{{< fa brands github >}} Code]{.btn-text}](https://github.com/safeautonomy-illinois-students/fa26_ece484_final_project_code_team_ZJUI_Meta){.btn .btn-primary}
-[[{{< fa video >}} Videos]{.btn-text}](#videos){.btn .btn-primary}
+[[{{< fa video >}} Real flights]{.btn-text}](#hardware){.btn .btn-primary}
 [[{{< fa file-pdf >}} MPCC Report]{.btn-text}](static/pdfs/mpcc_report.pdf){.btn .btn-primary}
 [[{{< fa file-pdf >}} Solver Tutorial]{.btn-text}](static/pdfs/mpcc_solver_tutorial.pdf){.btn .btn-primary}
 [[{{< fa file-pdf >}} Distillation Report]{.btn-text}](static/pdfs/distill_report.pdf){.btn .btn-primary}
@@ -61,83 +61,88 @@ Our MPCC flies a 43 g **Crazyflie** through gate courses at up to 2.8 m/s. The l
 
 ```{=html}
 <nav class="page-nav" aria-label="Sections">
-  <a href="#overview">Overview</a>
-  <a href="#milestones">Milestones</a>
-  <a href="#videos">Videos</a>
-  <a href="#evaluation">Evaluation</a>
-  <a href="#methods">Methods</a>
-  <a href="#results">Results</a>
-  <a href="#hardware">Real flights</a>
-  <a href="#state-based-controller">State control</a>
-  <a href="#team">Team</a>
+  <a href="#overview"><span>01</span>Overview</a>
+  <a href="#milestones"><span>02</span>Milestones</a>
+  <a href="#approach"><span>03</span>Approach</a>
+  <a href="#evaluation"><span>04</span>Evaluation</a>
+  <a href="#simulation"><span>05</span>Simulation</a>
+  <a href="#state"><span>06</span>State control</a>
+  <a href="#hardware"><span>07</span>Hardware</a>
+  <a href="#limitations"><span>08</span>Limitations</a>
+  <a href="#team"><span>09</span>Team</a>
 </nav>
 ```
 
 
 <!-- ============================================================ -->
-<!-- OVERVIEW -->
+<!-- 01 OVERVIEW -->
 <!-- ============================================================ -->
 
-::: {#overview .section-container}
+::: {.section-container}
 
 ::: {.eyebrow}
-Overview
+01 · Overview
 :::
 
-## Racing a 43 g drone through gates it can barely see {.section-title}
+## Racing a 43 g drone through gates it can barely see {#overview .section-title}
 
-::: {.abstract-text}
-A **Crazyflie 2.1** has to fly five laps through a gate course without touching anything. It sees the true pose of a gate only within 0.7 m, and the hidden evaluation tracks may add a random start pose, tight turns, obstacles, wind and gusts, collision impulses, battery sag and a weak motor. The environment accepts two command interfaces at 100 Hz: **attitude** commands (roll, pitch, yaw, collective thrust) and **state** setpoints (position, velocity, acceleration, yaw) tracked by the onboard controller.
-
-We built a controller for each interface, turned every README challenge into a reproducible stress test, and moved from the *crazyflow* simulator to the real drone.
+::: {.lede}
+A **Crazyflie 2.1** must fly five laps through a gate course without touching anything. It sees a gate's true pose only within 0.7 m, and the hidden tracks add a random start, obstacles, wind, pushes, battery sag and a weak motor.
 :::
 
-::: {.system-grid}
+```{=html}
+<div class="sysdiag" role="img" aria-label="System overview: observations from the simulator or from Vicon motion capture go to our controller on the laptop; the planner feeds MPCC or the distilled network, which send attitude commands, while the state controller sends position setpoints; the Crazyflie's onboard controller tracks them; on hardware a safety monitor can cut the motors.">
+  <div class="sd-col">
+    <div class="sd-head">Observations</div>
+    <div class="sd-box"><span class="chip sim">Sim</span><strong>crazyflow (MuJoCo)</strong>drone state; gate poses exact only within 0.7 m</div>
+    <div class="sd-box"><span class="chip hw">Hardware</span><strong>Vicon motion capture → ROS 2</strong>drone pose; gate poses read before take-off</div>
+  </div>
+  <div class="sd-arrow"><span class="a"></span></div>
+  <div class="sd-col">
+    <div class="sd-head">Our controllers · laptop</div>
+    <div class="sd-row">
+      <div class="sd-box"><strong>Planner</strong>gate route &rarr; spline &rarr; arc-length path; replans when a gate is revealed</div>
+      <div class="sd-arrow"><span class="a"></span></div>
+      <div class="sd-stack">
+        <div class="sd-box is-mpcc"><span class="chip mpcc">Attitude</span><strong>MPCC</strong>acados, 1 s horizon</div>
+        <div class="sd-box is-nn"><span class="chip nn">Attitude</span><strong>Network</strong>35k-parameter MLP</div>
+      </div>
+    </div>
+    <div class="sd-box is-state"><span class="chip state">State</span><strong>State controller</strong>hold, or 0.1 m steps from key presses &rarr; position setpoint</div>
+  </div>
+  <div class="sd-arrow"><span class="a"></span><small>100 Hz</small></div>
+  <div class="sd-col">
+    <div class="sd-head">Crazyflie 2.1</div>
+    <div class="sd-box"><strong>Onboard controller, attitude mode</strong>tracks roll, pitch, yaw, collective thrust</div>
+    <div class="sd-box"><strong>Onboard controller, state mode</strong>tracks position, velocity, acceleration, yaw</div>
+    <div class="sd-note">Hardware: commands over the Crazyradio; the mocap position goes to the onboard estimator at 30 Hz.</div>
+  </div>
+  <div class="sd-safety"><strong>Safety on hardware:</strong> SPACE kill switch · motors off after 100 ms without a mocap pose · every flight logged</div>
+</div>
+```
 
-::: {.system-card .is-mpcc}
-[Attitude]{.tag}
-
-### Contouring MPC
-
-Plans a path through the gates and solves a 1 s contouring MPC every 10 ms with acados [2].
+::: {.caption}
+The environment takes two command interfaces at 100 Hz: **attitude** commands and **state** setpoints. We built controllers for both and moved them from the *crazyflow* simulator to the real drone.
 :::
 
-::: {.system-card .is-nn}
-[Attitude]{.tag}
+::: {.grid .cols-4 .stats}
 
-### Distilled neural tracker
-
-The same planner, with the solver replaced by a 35k-parameter network trained by DAgger [3] on random tracks.
-:::
-
-::: {.system-card .is-state}
-[State]{.tag}
-
-### Position-setpoint controller
-
-Takes off, holds its position and moves in 0.1 m steps; the onboard controller does the tracking.
-:::
-
-:::
-
-::: {.stats-row}
-
-::: {.stat}
+::: {.card .stat .is-mpcc}
 [324/330]{.num}
-[MPCC races finished on the 3 provided tracks × 11 stress conditions × 10 seeds]{.label}
+[MPCC races finished on the 3 given tracks × 11 stress conditions × 10 seeds]{.label}
 :::
 
-::: {.stat}
+::: {.card .stat .is-nn}
 [312/330]{.num}
 [Distilled network, same races, on tracks never seen in training; 0.36 ms per step]{.label}
 :::
 
-::: {.stat}
+::: {.card .stat}
 [32.0 s]{.num}
 [MPCC, 5 laps through 4 ring gates on the real Crazyflie (network: 37.6 s)]{.label}
 :::
 
-::: {.stat}
+::: {.card .stat .is-state}
 [40/40]{.num}
 [State-based controller stress-test runs survived in simulation]{.label}
 :::
@@ -148,230 +153,109 @@ Takes off, holds its position and moves in 0.1 m steps; the onboard controller d
 
 
 <!-- ============================================================ -->
-<!-- MILESTONES -->
+<!-- 02 MILESTONES -->
 <!-- ============================================================ -->
 
 ::: {.section-container}
 
 ::: {.eyebrow}
-Progress
+02 · Progress
 :::
 
-## Milestones {.section-title}
+## Milestones {#milestones .section-title}
 
-::: {.milestone-grid}
+::: {.lede}
+What we set out to do, and what is done.
+:::
 
-::: {.milestone}
-[Done]{.status-pill}
+::: {.grid .cols-4}
+
+::: {.card}
+[Done]{.chip .done}
 
 ### Project pitch
 
 Problem, preliminary results and plan; website live.
 :::
 
-::: {.milestone}
-[Done]{.status-pill}
+::: {.card}
+[Done]{.chip .done}
 
-### Simulation on the basic tracks
+### Three given tracks in sim
 
-MPCC and the network fly all three tracks; the state controller holds and steps its position.
+MPCC and the network fly circle, U-turn and lemniscate.
 :::
 
-::: {.milestone}
-[Done]{.status-pill}
+::: {.card}
+[Done]{.chip .done}
 
-### Stress tests in simulation
+### Stress tests in sim
 
 11 README conditions, 1,012 attitude-controller races; 40 state-controller runs.
 :::
 
-::: {.milestone}
-[Done]{.status-pill}
+::: {.card}
+[Done]{.chip .done}
 
-### Hardware on a basic track
+### State-based controller
 
-MPCC and the network each fly 5 laps through the lab's 4 ring gates; the state controller hovers and steps.
+Holds and steps its position in simulation and on the real drone.
 :::
 
-::: {.milestone}
-[Done]{.status-pill}
+::: {.card}
+[Done]{.chip .done}
+
+### Hardware: ring-gate course
+
+MPCC and the network each fly 5 laps through the lab's 4 ring gates.
+:::
+
+::: {.card}
+[Done]{.chip .done}
 
 ### Hardware safety
 
 Kill switch and stale-pose watchdog (required), plus a radio check.
 :::
 
+::: {.card}
+[Partial]{.chip .partial}
+
+### Annotated videos
+
+Hardware and the circle track are online; U-turn and lemniscate to be added.
+:::
+
+::: {.card .is-todo}
+[To be added]{.chip .todo}
+
+### Final demo track
+
+Hardware flight on the final demo track: video and results to be added.
+:::
+
 :::
 
 :::
 
 
 <!-- ============================================================ -->
-<!-- VIDEOS -->
+<!-- 03 APPROACH -->
 <!-- ============================================================ -->
 
 ::: {.section-container}
 
 ::: {.eyebrow}
-Simulation and hardware
+03 · Approach
 :::
 
-## Videos {.section-title}
+## Two Attitude Controllers and One State Controller {#approach .section-title}
 
-::: {.comparison-grid}
-
-::: {.comparison-item .video-item}
-
-[Real flight]{.tag .is-hw}
-
-### MPCC on the real drone
-
-{{< video https://www.youtube.com/embed/XhairU42S1o >}}
-
-[[{{< fa brands youtube >}} YouTube](https://youtu.be/XhairU42S1o) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/Rr6j5d4)]{.video-links}
-
-Five laps through the lab's four ring gates in 32.0 s, take-off included (laps of 5.8–7.0 s).
-
+::: {.lede}
+MPCC and the network share one planner and send attitude commands. The state controller sends setpoints and lets the drone's onboard controller track them.
 :::
 
-::: {.comparison-item .video-item}
-
-[Real flight]{.tag .is-hw}
-
-### Distilled network on the real drone
-
-{{< video https://www.youtube.com/embed/VEDSluOzLVg >}}
-
-[[{{< fa brands youtube >}} YouTube](https://youtu.be/VEDSluOzLVg) [{{< fa brands bilibili >}} Bilibili](https://www.bilibili.com/video/BV1P4CuzZE8i/)]{.video-links}
-
-Same drone and course: five laps in 37.6 s (laps of 7.3–7.5 s).
-
-:::
-
-::: {.comparison-item .video-item}
-
-[Simulation]{.tag}
-
-### MPCC
-
-{{< video https://www.youtube.com/embed/v31VatftSkQ >}}
-
-[[{{< fa brands youtube >}} YouTube](https://youtu.be/v31VatftSkQ) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/2BIfKiX)]{.video-links}
-
-Circle track: 5/5 laps in 24.86 s. acados SQP-RTI at 100 Hz; the orange dots are the 25-stage, 1 s prediction.
-
-:::
-
-::: {.comparison-item .video-item}
-
-[Simulation]{.tag}
-
-### Distilled neural tracker
-
-{{< video https://www.youtube.com/embed/ZQCTbCbd2rc >}}
-
-[[{{< fa brands youtube >}} YouTube](https://youtu.be/ZQCTbCbd2rc) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/INTonYQ)]{.video-links}
-
-Circle track: 5/5 laps in 25.67 s, recorded with the earlier version (an ensemble of five 64×64 networks); the green curve is the 2.8 m of path the network sees.
-
-:::
-
-:::
-
-::: {.content-text .center-note}
-
-The state-based controller on the real drone: [Real Flights](#hardware); its stress-test recordings: [State-Based Controller](#state-based-controller).
-
-:::
-
-:::
-
-
-<!-- ============================================================ -->
-<!-- EVALUATION -->
-<!-- ============================================================ -->
-
-::: {#evaluation .section-container}
-
-::: {.eyebrow}
-How we measure success
-:::
-
-## Evaluation and Metrics {.section-title}
-
-::: {.metric-grid}
-
-::: {.metric}
-### Success
-
-A race counts only if all 5 laps (3 on random tracks) are finished **without any contact** with a gate, pole or the floor, the course's pass criterion.
-:::
-
-::: {.metric}
-### Robustness
-
-Every README challenge as its own condition, 10 seeds per provided track, plus **16 held-out random tracks** per condition: 506 races per controller.
-:::
-
-::: {.metric}
-### Speed
-
-Mean ± std of the 5-lap time on each provided track, and the closest approach to the gate centre (opening half-width 0.2 m).
-:::
-
-::: {.metric}
-### Compute
-
-Time of the whole control step on one core (median / p99 / max), against our own 3 ms budget inside the 10 ms period.
-:::
-
-::: {.metric}
-### Hold accuracy
-
-For the state controller: survival, 3D and horizontal deviation from the hold point over a 30 s hover.
-:::
-
-:::
-
-::: {.content-text}
-
-### The README stress tests
-
-Added on top of the default disturbances of every run (action noise, ±0.1 N force noise, ±5 g mass and inertia randomization, random start pose):
-
-:::
-
-::: {.condition-grid}
-[**start** start pose ±0.4 m in $x/y$, any yaw]{.condition}
-[**shift** gates ±0.15 m / ±0.15 rad, obstacles ±0.15 m, true pose revealed within 0.7 m]{.condition}
-[**obstacle** two extra poles on the nominal racing line]{.condition}
-[**wind** 1.5 m/s steady wind (random direction) and 1.0 m/s gusts]{.condition}
-[**impulse** 0.4 N pushes of 50 ms every 3 s, pseudo-random directions]{.condition}
-[**battery** thrust loss growing linearly to 15 % at 30 s]{.condition}
-[**motor** one (random) motor 10 % weaker]{.condition}
-[**shift+sensor** shifted gates, sensor range reduced to 0.4 m]{.condition}
-[**all** all of the above at once]{.condition}
-[**envrandom** the environment's own random layout: a different track]{.condition}
-:::
-
-::: {.figure-note}
-Plus **base** (default disturbances only). Tight turns are covered by the U-turn track and the random tracks.
-:::
-
-:::
-
-
-<!-- ============================================================ -->
-<!-- METHODS -->
-<!-- ============================================================ -->
-
-::: {#methods .section-container}
-
-::: {.eyebrow}
-Approach
-:::
-
-## Method I: Model Predictive Contouring Control {.section-title}
+### [Attitude]{.chip .mpcc} Model Predictive Contouring Control {.subhead}
 
 ::: {.pipeline}
 
@@ -387,7 +271,7 @@ Approach
 **Arc-length path** $\mathbf{p}_d(\theta)$, weight $q_c(\theta)$, corridor $r(\theta)$
 :::
 
-::: {.step .is-solver}
+::: {.step .is-mpcc}
 **MPCC (acados)** SQP-RTI, $N=25$, 1 s horizon
 :::
 
@@ -397,25 +281,32 @@ Approach
 
 :::
 
-::: {.pipeline-caption}
+::: {.caption}
 The path is replanned (in about 1 ms) whenever the true pose of a gate or obstacle is revealed.
 :::
 
-::: {.content-text}
+::: {.points .is-mpcc}
+- **Contouring, not tracking** [1]. Progress along the path is an optimizer state and is rewarded, so the speed profile comes out of the optimization: slow in gates and turns, fast on straights.
+- **The drone's real interface.** A system-identified model of "Crazyflie + onboard attitude controller" (18 states); the optimizer chooses the *rates* of the commands, so they stay smooth.
+- **Safety for every README challenge.** A contour weight that peaks inside gates, a soft corridor 0.13 m from frames and poles, observers for wind, battery sag and a weak motor, a 1.5 m/s cap near gates not yet revealed.
+:::
 
-- **Contouring instead of tracking** [1]. The reference is a geometric path, and the progress $\theta$ along it is a state of the optimizer. It is rewarded for progress and penalized for leaving the racing line, so the speed profile comes out of the optimization: slow in tight turns and gates, fast on straights.
-- **The drone's real interface.** The optimizer uses the system-identified model of "Crazyflie + onboard attitude controller" (18 states) and chooses the *rates* of the attitude and thrust commands, which keeps them smooth.
-- **Safety for every README challenge.** A contour weight that peaks inside gates; a soft corridor that keeps 0.13 m from frames and poles; two observers for wind, battery sag and a weak motor; a 1.5 m/s cap near gates not yet revealed; yaw alignment with rotated gates; Hybrid A\* references for the environment's hard random layouts.
+```{=html}
+<details class="more">
+<summary>Cost function, hard layouts and reports</summary>
+```
 
 $$
 \min_{\mathbf{u}_{0:N-1}} \; \sum_{k=0}^{N} \Big( q_l \|\mathbf{e}^l_k\|^2 + q_c(\theta_k)\,\|\mathbf{e}^c_k\|^2 + \|\mathbf{u}_k\|^2_{R} - \mu\, v_{\theta,k} \Big)
 $$
 
-Details: [MPCC report](static/pdfs/mpcc_report.pdf) and [solver tutorial](static/pdfs/mpcc_solver_tutorial.pdf) (from a QP through SQP and RTI to how acados solves this problem).
+Lag error $\mathbf{e}^l$ and contour error $\mathbf{e}^c$ to the path, input rates $\mathbf{u}$, progress speed $v_\theta$. The controller also aligns yaw with rotated gates and uses Hybrid A\* references for the environment's hard random layouts. Details: [MPCC report](static/pdfs/mpcc_report.pdf) and [solver tutorial](static/pdfs/mpcc_solver_tutorial.pdf) (from a QP through SQP and RTI to how acados solves this problem).
 
-:::
+```{=html}
+</details>
+```
 
-## Method II: Distilling MPCC into a Neural Tracker {.section-title .second-title}
+### [Attitude]{.chip .nn} Distilling MPCC into a Neural Tracker {.subhead}
 
 ::: {.pipeline}
 
@@ -427,7 +318,7 @@ Details: [MPCC report](static/pdfs/mpcc_report.pdf) and [solver tutorial](static
 **144 features** path ahead, weights, state, last command, $\hat{\mathbf{d}}$, $\hat{\mathbf{b}}$
 :::
 
-::: {.step .is-learned}
+::: {.step .is-nn}
 **MLP** 144-128-128-3, tanh, 35k parameters
 :::
 
@@ -437,56 +328,261 @@ Details: [MPCC report](static/pdfs/mpcc_report.pdf) and [solver tutorial](static
 
 :::
 
-::: {.pipeline-caption}
-Only the outlined orange block is learned. Everything else is shared with the MPCC controller.
+::: {.caption}
+Only the orange block is learned. Everything else is shared with MPCC.
 :::
 
-::: {.content-text}
-
-- **Distill only the optimizer.** The network sees 2.8 m of path ahead, the drone state, its last command and both disturbance estimates, all in a frame centred on the drone, so it cannot memorize the map. It outputs the *change* of the command, like MPCC.
-- **Random tracks, random stress, DAgger.** Trained only on generated tracks with randomly combined README stresses; the provided tracks are held out. Behaviour cloning, then seven DAgger iterations [3, 6]: MPCC labels every state the network visits and takes over for 1 s if it leaves the corridor by more than 2 cm. DART noise [4] on a fifth of the episodes. 3.7 M samples in 78 minutes on one laptop CPU.
-- **Speed command.** One knob from 0.6 to 1.0 trades lap time for safety margin without retraining; we run the network at 0.8.
-
-::: {.note}
-**Fix the teacher first.** A student cannot beat its teacher, so we ran MPCC through every stress test and fixed what failed before training. PPO fine-tuning [5] of an earlier version did not help (two runs of about 1M steps).
+::: {.points .is-nn}
+- **Distil only the optimizer.** The network sees 2.8 m of path ahead, the drone state, its last command and both disturbance estimates, in a frame centred on the drone, so it cannot memorize the map. It outputs the *change* of the command, like MPCC.
+- **Random tracks, random stress, DAgger.** Trained only on generated tracks with randomly combined README stresses; the given tracks are held out. Behaviour cloning, then seven DAgger iterations [3, 6] with DART noise [4]: 3.7 M samples in 78 minutes on one laptop CPU.
+- **One speed knob.** A speed command from 0.6 to 1.0 trades lap time for safety margin without retraining; we run the network at 0.8.
 :::
 
-Details: [distillation report](static/pdfs/distill_report.pdf).
+```{=html}
+<details class="more">
+<summary>Training details and what did not work</summary>
+```
 
+**Fix the teacher first.** A student cannot beat its teacher, so we ran MPCC through every stress test and fixed what failed before training. During DAgger, MPCC labels every state the network visits and takes over for 1 s if the drone leaves the corridor by more than 2 cm; DART noise is applied on a fifth of the episodes. PPO fine-tuning [5] of an earlier version did not help (two runs of about 1M steps). Details: [distillation report](static/pdfs/distill_report.pdf).
+
+```{=html}
+</details>
+```
+
+### [State]{.chip .state} Position-Setpoint Controller {.subhead}
+
+::: {.pipeline}
+
+::: {.step}
+**Start** take off to 0.5 m and hold that position
+:::
+
+::: {.step}
+**Key press** setpoint moves 0.1 m, at most 0.3 m/s, always 0.3 m inside the safety limits
+:::
+
+::: {.step .is-state}
+**Onboard controller** the Crazyflie tracks the state setpoint
+:::
+
+:::
+
+::: {.caption}
+The same controller runs in simulation and on the real drone. Our midterm controller, a cubic spline tracked by a cascaded PID attitude controller, was replaced by MPCC (compared in [05](#simulation)).
 :::
 
 :::
 
 
 <!-- ============================================================ -->
-<!-- RESULTS -->
+<!-- 04 EVALUATION -->
 <!-- ============================================================ -->
 
 ::: {.section-container}
 
 ::: {.eyebrow}
-Simulation results
+04 · Evaluation
 :::
 
-## Results {.section-title}
+## How We Measure Success {#evaluation .section-title}
+
+::: {.lede}
+A race counts only if every lap is finished **without any contact**. Every README challenge is its own test condition.
+:::
+
+::: {.grid .cols-5}
+
+::: {.card}
+### Success
+
+All 5 laps (3 on random tracks) with no contact with a gate, pole or the floor: the course's pass criterion.
+:::
+
+::: {.card}
+### Robustness
+
+11 conditions × (3 given tracks × 10 seeds + 16 held-out random tracks) = **506 races** per controller.
+:::
+
+::: {.card}
+### Speed
+
+Mean ± std of the 5-lap time per given track, and the largest offset from the gate centre when passing.
+:::
+
+::: {.card}
+### Compute
+
+The whole control step on one core (median / p99 / max), against our 3 ms budget inside the 10 ms period.
+:::
+
+::: {.card}
+### Hold accuracy
+
+State controller: survival and deviation from the hold point over a 30 s hover.
+:::
+
+:::
+
+### The README stress tests {.subhead}
+
+::: {.caption}
+Added on top of the default disturbances of every run: action noise, ±0.1 N force noise, ±5 g mass and inertia randomization, random start pose.
+:::
+
+::: {.condition-grid}
+[**start** start pose ±0.4 m in $x/y$, any yaw]{.condition}
+[**shift** gates ±0.15 m / ±0.15 rad, obstacles ±0.15 m, true pose revealed within 0.7 m]{.condition}
+[**obstacle** two extra poles on the nominal racing line]{.condition}
+[**wind** 1.5 m/s steady wind (random direction) and 1.0 m/s gusts]{.condition}
+[**impulse** 0.4 N pushes of 50 ms every 3 s, pseudo-random directions]{.condition}
+[**battery** thrust loss growing linearly to 15 % at 30 s]{.condition}
+[**motor** one (random) motor 10 % weaker]{.condition}
+[**shift+sensor** shifted gates, sensor range reduced to 0.4 m]{.condition}
+[**all** all of the above at once]{.condition}
+[**envrandom** the environment's own random layout: a different track]{.condition}
+:::
+
+::: {.caption}
+Plus **base** (default disturbances only). Tight turns are covered by the U-turn track and the random tracks.
+:::
+
+:::
+
+
+<!-- ============================================================ -->
+<!-- 05 SIMULATION RESULTS -->
+<!-- ============================================================ -->
+
+::: {.section-container}
+
+::: {.eyebrow}
+05 · Simulation results
+:::
+
+## Simulation Results {#simulation .section-title}
+
+::: {.lede}
+Both attitude controllers fly all three given tracks, then 506 stress-test races each. The network never saw these tracks in training.
+:::
+
+### Annotated videos of the given tracks {.subhead}
+
+::: {.grid .cols-2}
+
+::: {.video-card}
+
+::: {.chips}
+[MPCC]{.chip .mpcc} [Sim]{.chip .sim} [Circle]{.chip .track}
+:::
+
+### MPCC on the circle track
+
+{{< video https://www.youtube.com/embed/v31VatftSkQ >}}
+
+[5/5 laps · 20/20 gates · 24.86 s]{.result}. Orange dots: the 25-stage, 1 s prediction.
+
+[[{{< fa brands youtube >}} YouTube](https://youtu.be/v31VatftSkQ) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/2BIfKiX)]{.video-links}
+
+:::
+
+::: {.video-card}
+
+::: {.chips}
+[Network]{.chip .nn} [Sim]{.chip .sim} [Circle]{.chip .track}
+:::
+
+### Network on the circle track
+
+{{< video https://www.youtube.com/embed/ZQCTbCbd2rc >}}
+
+[5/5 laps · 20/20 gates · 25.67 s]{.result}. Earlier version (five 64×64 networks); green: the 2.8 m of path it sees.
+
+[[{{< fa brands youtube >}} YouTube](https://youtu.be/ZQCTbCbd2rc) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/INTonYQ)]{.video-links}
+
+:::
+
+::: {.video-card}
+
+::: {.chips}
+[MPCC]{.chip .mpcc} [Sim]{.chip .sim} [U-turn]{.chip .track}
+:::
+
+### MPCC on the U-turn track
+
+::: {.tbd .is-video}
+[To be added]{.chip .todo}
+
+Annotated simulation video
+:::
+
+:::
+
+::: {.video-card}
+
+::: {.chips}
+[Network]{.chip .nn} [Sim]{.chip .sim} [U-turn]{.chip .track}
+:::
+
+### Network on the U-turn track
+
+::: {.tbd .is-video}
+[To be added]{.chip .todo}
+
+Annotated simulation video
+:::
+
+:::
+
+::: {.video-card}
+
+::: {.chips}
+[MPCC]{.chip .mpcc} [Sim]{.chip .sim} [Lemniscate]{.chip .track}
+:::
+
+### MPCC on the lemniscate track
+
+::: {.tbd .is-video}
+[To be added]{.chip .todo}
+
+Annotated simulation video
+:::
+
+:::
+
+::: {.video-card}
+
+::: {.chips}
+[Network]{.chip .nn} [Sim]{.chip .sim} [Lemniscate]{.chip .track}
+:::
+
+### Network on the lemniscate track
+
+::: {.tbd .is-video}
+[To be added]{.chip .todo}
+
+Annotated simulation video
+:::
+
+:::
+
+:::
+
+### Five laps on each track {.subhead}
 
 ::: {.wide-figure}
 ![](static/images/topview-light.svg){fig-alt="Top views of five-lap flights on the circle, U-turn and lemniscate tracks; the MPCC and network trajectories nearly coincide"}
 :::
 
-::: {.figure-note}
-Five laps on each provided track (top view, same seed, default disturbances). [**Blue**]{style="color:#2a78d6"}: MPCC at full speed. [**Orange**]{style="color:#eb6834"}: the distilled network at speed 0.8, which has never seen these tracks. Gate frames are drawn with the crossing direction as an arrow; × marks an obstacle.
+::: {.caption}
+Top view, same seed, default disturbances. [**Blue**]{.c-mpcc}: MPCC at full speed. [**Orange**]{.c-nn}: the network at speed 0.8, which has never seen these tracks. Gate frames are drawn with the crossing direction as an arrow; × marks an obstacle.
 :::
 
-::: {.content-text}
-
-### README stress tests
-
-:::
+### README stress tests {.subhead}
 
 ::: {.table-wrap}
 
-| Condition | []{.swatch .mpcc}MPCC, provided (of 30) | []{.swatch .nn}Network, provided (of 30) | []{.swatch .mpcc}MPCC, random (of 16) | []{.swatch .nn}Network, random (of 16) |
+| Condition | []{.swatch .mpcc}MPCC, given (of 30) | []{.swatch .nn}Network, given (of 30) | []{.swatch .mpcc}MPCC, random (of 16) | []{.swatch .nn}Network, random (of 16) |
 |:--|--:|--:|--:|--:|
 | base | 30 | 30 | 16 | 16 |
 | start | 30 | 30 | 16 | 16 |
@@ -501,46 +597,43 @@ Five laps on each provided track (top view, same seed, default disturbances). [*
 | envrandom | 30 | [21]{.miss} | 16 | [14]{.miss} |
 | **total** | **324/330** | **312/330** | **171/176** | **156/176** |
 
-::: {.table-note}
-Races finished without any contact. Provided tracks: 3 tracks × 10 seeds, 5 laps; random: 16 held-out tracks, 3 laps. MPCC at full speed, network at speed 0.8. Highlighted: fewer than all races finished.
 :::
 
+::: {.caption}
+Races finished without any contact. Given tracks: 3 tracks × 10 seeds, 5 laps; random: 16 held-out tracks, 3 laps. MPCC at full speed, network at speed 0.8. Highlighted: fewer than all races finished.
 :::
 
-::: {.content-text}
-
-### Lap times and computation
-
-:::
+### Lap times and computation {.subhead}
 
 ::: {.table-wrap}
 
 | Controller | Params | Circle [s] | U-turn [s] | Lemniscate [s] | Step [ms], median / p99 / max | Gate offset [m] |
 |:--|--:|--:|--:|--:|--:|--:|
+| []{.swatch .base}Spline + PID (midterm) | — | *35.44* | *27.00* | *40.88* | — | — |
 | []{.swatch .mpcc}MPCC | — | 25.60 ± 0.40 | 17.10 ± 0.18 | 25.87 ± 0.45 | 0.95 / 1.85 / 2.31 | 0.129 |
 | []{.swatch .nn}**Network (ours)** | **35k** | **26.56 ± 0.39** | **19.94 ± 0.13** | **29.59 ± 0.28** | **0.36 / 0.62 / 0.84** | **0.136** |
 
-::: {.table-note}
-Lap time: mean ± std of the 5-lap time over 10 *base* runs. Step: the whole `compute_control` call on one core. Gate offset: maximum distance to the gate centre when passing a gate (opening half-width 0.2 m).
 :::
 
+::: {.caption}
+Lap time: mean ± std of the 5-lap time over 10 *base* runs; the midterm baseline is a single run per track (seed 0). Step: the whole `compute_control` call on one core. Gate offset: largest distance to the gate centre when passing a gate (opening half-width 0.2 m).
 :::
 
-::: {.takeaway-grid}
+::: {.grid .cols-3 .takeaways}
 
-::: {.takeaway}
+::: {.card .takeaway}
 ### Every MPCC failure followed an impulse
 
-All six crashes on the provided tracks come 0.13–0.48 s after a 0.4 N push just before a gate at 1.8–2.7 m/s. Every other single condition is 30/30.
+All six crashes on the given tracks come 0.13–0.48 s after a 0.4 N push just before a gate at 1.8–2.7 m/s. Every other single condition is 30/30.
 :::
 
-::: {.takeaway}
+::: {.card .takeaway}
 ### The network is almost as safe on unseen tracks
 
 At least 29/30 in every single condition; it loses ground only with all stresses at once (24/30) and on random layouts (21/30).
 :::
 
-::: {.takeaway}
+::: {.card .takeaway}
 ### 2.6× cheaper, 4–17 % slower
 
 0.36 ms per step with no solver. At speed 0.8 it trades lap time for margin; no step of either controller came close to the 3 ms budget.
@@ -548,13 +641,12 @@ At least 29/30 in every single condition; it loses ground only with all stresses
 
 :::
 
-::: {.content-text}
+```{=html}
+<details class="more">
+<summary>Where we started: the midterm spline + PID flights</summary>
+```
 
-### Where we started: spline + cascaded PID
-
-Our midterm controller: a time-parameterized cubic-spline trajectory tracked by a cascaded PID attitude controller. It finished all five laps on every track (one run per track, seed 0) at close to 2 m/s, with a mean tracking error of 0.052–0.058 m. MPCC replaced it.
-
-:::
+A time-parameterized cubic-spline trajectory tracked by a cascaded PID attitude controller finished all five laps on every track (one run per track, seed 0) at close to 2 m/s, with a mean tracking error of 0.052–0.058 m.
 
 ::: {.results-grid}
 
@@ -567,121 +659,38 @@ Our midterm controller: a time-parameterized cubic-spline trajectory tracked by 
 :::
 
 ::: {.result-card}
-![Figure-eight: 5 laps in 40.88 s, mean tracking error 0.057 m.](static/images/simulation3.jpg)
+![Lemniscate: 5 laps in 40.88 s, mean tracking error 0.057 m.](static/images/simulation3.jpg)
 :::
 
 :::
 
-:::
-
-
-<!-- ============================================================ -->
-<!-- HARDWARE -->
-<!-- ============================================================ -->
-
-::: {.section-container}
-
-::: {.eyebrow}
-Sim-to-real
-:::
-
-## Real-World Deployment {#hardware .section-title}
-
-::: {.wide-figure .is-narrow}
-![](static/images/deploy-topview-light.svg){fig-alt="Motion-capture top views of the real flights: five laps through four ring gates for MPCC (32.0 s) and the network (37.6 s)"}
-:::
-
-::: {.figure-note}
-Motion-capture trajectories of the real Crazyflie 2.1, five laps through the lab's four ring gates, from take-off on the floor to the last gate (the flights in the [videos](#videos)). Each ring is drawn from above as its two sides; the opening between them is 0.74 m wide.
-:::
-
-::: {.table-wrap}
-
-| Controller | Speed command | 5 laps [s] | Lap [s] | Max speed [m/s] | Step [ms], median / p99 / max | Gate offset [m] |
-|:--|--:|--:|--:|--:|--:|--:|
-| []{.swatch .mpcc}MPCC | 1.0 | 32.0 | 5.8–7.0 | 3.4 | 0.87 / 1.75 / 2.45 | 0.112 |
-| []{.swatch .nn}**Network (ours)** | 0.8 | **37.6** | **7.3–7.5** | **3.0** | **0.31 / 0.76 / 1.25** | **0.048** |
-
-::: {.table-note}
-One logged flight per controller. 5 laps: from the start command to the 20th gate pass, take-off included. Lap: laps 2–5. Step: the whole `compute_control` call on the lab laptop. Gate offset: maximum distance to the ring centre when passing (opening radius 0.37 m).
-:::
-
-:::
-
-::: {.takeaway-grid}
-
-::: {.takeaway}
-### Both controllers transfer
-
-MPCC, ported to the lab's ring gates, and the 35k-parameter network fly with motion-capture poses: five laps each through the four rings.
-:::
-
-::: {.takeaway}
-### The network flies closer to the centre
-
-Its laps are slower (speed 0.8) but more consistent (7.3–7.5 s), and it passes within 0.048 m of each ring centre versus 0.112 m for MPCC.
-:::
-
-::: {.takeaway}
-### Well inside the time budget
-
-Worst real step: 2.45 ms (MPCC) and 1.25 ms (network) on the lab laptop, under the 3 ms we allow in the 10 ms period.
-:::
-
-:::
-
-::: {.content-text}
-
-### Checked in simulation before the first flight
-
-We modelled the lab's ring gates, added the real system's pose error and latency to the simulator, and ran MPCC on 30 random ring layouts under nine conditions (base, start, pose error, latency, wind, impulse, battery, motor, all). At speed 0.5, the setting chosen for the first flights, it finished **270/270** without a contact; the worst step on an idle machine was 2.77 ms. Details: [ring-gate report](static/pdfs/ring_gate_mpcc_report.pdf).
-
-### State-based controller on the real drone
-
-:::
-
-::: {.single-video}
-
-{{< video https://www.youtube.com/embed/vrF_shNfDUU >}}
-
-::: {.figure-note}
-Takeoff, stable hover, position steps from key presses at a constant height, landing. [YouTube](https://youtu.be/vrF_shNfDUU)
-:::
-
-:::
-
-::: {.content-text}
-
-### Flight software
-
-- **Kill switch.** Pressing SPACE cuts the motors at any time.
-- **Stale-pose watchdog.** Cuts the motors if no motion-capture pose arrives for more than 100 ms. It watches the raw motion-capture messages, because the estimator keeps predicting poses after the drone is lost.
-- **Radio link check.** Counts acknowledged packets and reads battery voltage and supervisor state, without ever arming the drone.
-- **Flight logs.** Every deployed flight is logged without blocking the control loop; the table above comes from these logs.
-
-:::
+```{=html}
+</details>
+```
 
 :::
 
 
 <!-- ============================================================ -->
-<!-- STATE-BASED CONTROLLER -->
+<!-- 06 STATE-BASED CONTROLLER -->
 <!-- ============================================================ -->
 
 ::: {.section-container}
 
 ::: {.eyebrow}
-State interface
+06 · State interface
 :::
 
-## State-Based Controller {.section-title}
+## State-Based Controller {#state .section-title}
 
-::: {.content-text}
+::: {.lede}
+In simulation it survived **40/40** hold tests under wind, battery sag, pushes and a weak motor. On the real drone it takes off, hovers, steps and lands.
+:::
 
-A position-setpoint controller: after start it takes off to 0.5 m and holds that position on its own. Each key press moves the setpoint by 0.1 m, at most 0.3 m/s, always 0.3 m inside the track's safety limits, and the Crazyflie's onboard controller tracks it. The same controller runs in simulation and on the real drone.
+### Hold test in simulation {.subhead}
 
-**Stress test:** hold the start position for 30 s with no key presses (25 Hz control), one disturbance per condition, 10 seeds each. Impulse and weak-motor magnitudes are the README values; wind and battery sag use our earlier MPCC test values (about 1.1 m/s wind, 10 % thrust loss), milder than the README's 1.5 m/s and 15 %.
-
+::: {.caption}
+Hold the start position for 30 s with no key presses (25 Hz control), one disturbance per condition, 10 seeds each. Impulse and weak-motor magnitudes are the README values; wind and battery sag are milder than the README's 1.5 m/s and 15 %.
 :::
 
 ::: {.table-wrap}
@@ -693,21 +702,21 @@ A position-setpoint controller: after start it takes off to 0.5 m and holds that
 | Collision impulses | 0.4 N push for 50 ms in a pseudo-random direction every 3 s, first at 2 s | 10/10 | 0.080 / **0.149** | 0.020 |
 | Weak motor | motor 0 missing 10% of its hover thrust | 10/10 | 0.077 / 0.127 | **0.025** |
 
-::: {.table-note}
-Survived: no crash and never outside the safety limits. Deviation is the 3D distance to the hold point; most of it is a steady height offset of about 0.08 m from the simulated onboard position controller, present even without disturbances, so the horizontal deviation shows the effect of each disturbance more clearly.
 :::
 
+::: {.caption}
+Survived: no crash and never outside the safety limits. Deviation is the 3D distance to the hold point. Most of it is a steady height offset of about 0.08 m from the simulated onboard position controller, present even without disturbances, so the horizontal deviation shows the effect of each disturbance more clearly.
 :::
 
-::: {.takeaway-grid .is-two}
+::: {.grid .cols-2 .is-narrow}
 
-::: {.takeaway}
+::: {.card .takeaway}
 ### 40/40 runs survived
 
 Horizontal drift rises from 0.008 m without disturbances to at most 0.025 m with the weak motor, whose constant torque the onboard controller fights all the time.
 :::
 
-::: {.takeaway}
+::: {.card .takeaway}
 ### Impulses cause the largest peaks
 
 Each push briefly moves the drone up to 0.149 m from the hold point before the onboard controller brings it back.
@@ -715,9 +724,13 @@ Each push briefly moves the drone up to 0.149 m from the hold point before the o
 
 :::
 
-::: {.comparison-grid .is-compact}
+::: {.grid .cols-4 .is-compact}
 
-::: {.comparison-item .video-item}
+::: {.video-card}
+
+::: {.chips}
+[State]{.chip .state} [Sim]{.chip .sim}
+:::
 
 ### Baseline hover
 
@@ -725,7 +738,11 @@ Each push briefly moves the drone up to 0.149 m from the hold point before the o
 
 :::
 
-::: {.comparison-item .video-item}
+::: {.video-card}
+
+::: {.chips}
+[State]{.chip .state} [Sim]{.chip .sim}
+:::
 
 ### Wind gusts + battery sag
 
@@ -733,7 +750,11 @@ Each push briefly moves the drone up to 0.149 m from the hold point before the o
 
 :::
 
-::: {.comparison-item .video-item}
+::: {.video-card}
+
+::: {.chips}
+[State]{.chip .state} [Sim]{.chip .sim}
+:::
 
 ### Repeated collision impulses
 
@@ -741,7 +762,11 @@ Each push briefly moves the drone up to 0.149 m from the hold point before the o
 
 :::
 
-::: {.comparison-item .video-item}
+::: {.video-card}
+
+::: {.chips}
+[State]{.chip .state} [Sim]{.chip .sim}
+:::
 
 ### Weak motor (−10% thrust)
 
@@ -751,9 +776,21 @@ Each push briefly moves the drone up to 0.149 m from the hold point before the o
 
 :::
 
-::: {.content-text .center-note}
-
+::: {.caption}
 All four rendered at real-time speed. Full playlist: [YouTube](https://www.youtube.com/playlist?list=PLZ_75Cro2Un4).
+:::
+
+### On the real drone {.subhead}
+
+::: {.video-card .single-video}
+
+::: {.chips}
+[State]{.chip .state} [Hardware]{.chip .hw}
+:::
+
+{{< video https://www.youtube.com/embed/vrF_shNfDUU >}}
+
+Take-off, stable hover, position steps from key presses at a constant height, landing. [{{< fa brands youtube >}} YouTube](https://youtu.be/vrF_shNfDUU)
 
 :::
 
@@ -761,23 +798,157 @@ All four rendered at real-time speed. Full playlist: [YouTube](https://www.youtu
 
 
 <!-- ============================================================ -->
-<!-- LIMITATIONS -->
+<!-- 07 HARDWARE RACING -->
 <!-- ============================================================ -->
 
 ::: {.section-container}
 
 ::: {.eyebrow}
-What is left
+07 · Sim-to-real
 :::
 
-## Limitations & Future Work {.section-title}
+## Hardware Racing {#hardware .section-title}
+
+::: {.lede}
+MPCC and the network fly a real Crazyflie 2.1 with Vicon motion-capture poses: **five laps each** through the lab's four ring gates.
+:::
+
+### Final demo track {.subhead}
+
+::: {.grid .cols-2}
+
+::: {.tbd .is-video}
+[To be added]{.chip .todo}
+
+**Final demo flight**
+
+Annotated video
+:::
+
+::: {.tbd}
+[To be added]{.chip .todo}
+
+**Results on the final demo track**
+
+Controller and speed command · laps · time · contacts
+:::
+
+:::
+
+### Lab ring-gate course {.subhead}
+
+::: {.grid .cols-2}
+
+::: {.video-card}
+
+::: {.chips}
+[MPCC]{.chip .mpcc} [Hardware]{.chip .hw} [4 ring gates]{.chip .track}
+:::
+
+### MPCC on the real drone
+
+{{< video https://www.youtube.com/embed/XhairU42S1o >}}
+
+[5 laps · 32.0 s · laps 5.8–7.0 s]{.result}, take-off included.
+
+[[{{< fa brands youtube >}} YouTube](https://youtu.be/XhairU42S1o) [{{< fa brands bilibili >}} Bilibili](https://b23.tv/Rr6j5d4)]{.video-links}
+
+:::
+
+::: {.video-card}
+
+::: {.chips}
+[Network]{.chip .nn} [Hardware]{.chip .hw} [4 ring gates]{.chip .track}
+:::
+
+### Network on the real drone
+
+{{< video https://www.youtube.com/embed/VEDSluOzLVg >}}
+
+[5 laps · 37.6 s · laps 7.3–7.5 s]{.result}, take-off included.
+
+[[{{< fa brands youtube >}} YouTube](https://youtu.be/VEDSluOzLVg) [{{< fa brands bilibili >}} Bilibili](https://www.bilibili.com/video/BV1P4CuzZE8i/)]{.video-links}
+
+:::
+
+:::
+
+::: {.wide-figure .is-narrow}
+![](static/images/deploy-topview-light.svg){fig-alt="Motion-capture top views of the real flights: five laps through four ring gates for MPCC (32.0 s) and the network (37.6 s)"}
+:::
+
+::: {.caption}
+Motion-capture trajectories of the flights in the videos above, from take-off on the floor to the last gate. Each ring is drawn from above as its two sides; the opening between them is 0.74 m wide.
+:::
+
+::: {.table-wrap}
+
+| Controller | Speed command | 5 laps [s] | Lap [s] | Max speed [m/s] | Step [ms], median / p99 / max | Gate offset [m] |
+|:--|--:|--:|--:|--:|--:|--:|
+| []{.swatch .mpcc}MPCC | 1.0 | 32.0 | 5.8–7.0 | 3.4 | 0.87 / 1.75 / 2.45 | 0.112 |
+| []{.swatch .nn}**Network (ours)** | 0.8 | **37.6** | **7.3–7.5** | **3.0** | **0.31 / 0.76 / 1.25** | **0.048** |
+
+:::
+
+::: {.caption}
+One logged flight per controller. 5 laps: from the start command to the 20th gate pass, take-off included. Lap: laps 2–5. Step: the whole `compute_control` call on the lab laptop. Gate offset: largest distance to the ring centre when passing (opening radius 0.37 m).
+:::
+
+::: {.grid .cols-3 .takeaways}
+
+::: {.card .takeaway}
+### Both controllers transfer
+
+MPCC, ported to the lab's ring gates, and the 35k-parameter network fly with motion-capture poses: five laps each through the four rings.
+:::
+
+::: {.card .takeaway}
+### The network flies closer to the centre
+
+Its laps are slower (speed 0.8) but more consistent (7.3–7.5 s), and it passes within 0.048 m of each ring centre versus 0.112 m for MPCC.
+:::
+
+::: {.card .takeaway}
+### Well inside the time budget
+
+Worst real step: 2.45 ms (MPCC) and 1.25 ms (network) on the lab laptop, under the 3 ms we allow in the 10 ms period.
+:::
+
+:::
+
+### Checked in simulation before the first flight {.subhead}
 
 ::: {.content-text}
+We modelled the lab's ring gates, added the real system's pose error and latency to the simulator, and ran MPCC on 30 random ring layouts under nine conditions. At speed 0.5, the setting the report recommends for the first flights, it finished **270/270** without a contact; the worst step on an idle machine was 2.77 ms. Details: [ring-gate report](static/pdfs/ring_gate_mpcc_report.pdf).
+:::
 
-- **More real flights.** Each real-world number comes from one logged flight on one layout. Repeated flights, other ring layouts and real disturbances would turn the demonstration into a statistic. Ground effect, propeller wash and the real latency distribution are still not modelled.
-- **Impulses right before a gate.** A 0.4 N push 0.1 s before a 0.13 m-margin opening at full speed cannot be absorbed by a nominal MPC; a lower speed command removes most of these failures.
-- **Hard layouts.** The network never saw the slow Hybrid A\* references of the environment's random layouts; adding them to DAgger is the next step. The Hybrid A\* search itself runs in Python (1–35 s, once before take-off).
-- **Supervision.** A supervisor that hands control back to MPCC when the drone leaves the corridor would combine the network's low cost with MPCC's recovery.
+### Flight safety {.subhead}
+
+::: {.grid .cols-4}
+
+::: {.card}
+### Kill switch
+
+Pressing SPACE cuts the motors at any time.
+:::
+
+::: {.card}
+### Stale-pose watchdog
+
+Cuts the motors if no motion-capture pose arrives for more than 100 ms.
+:::
+
+::: {.card}
+### Radio link check
+
+Counts acknowledged packets, reads battery voltage and supervisor state, never arms the drone.
+:::
+
+::: {.card}
+### Flight logs
+
+Every flight is logged without blocking the control loop; the table above comes from these logs.
+:::
 
 :::
 
@@ -785,35 +956,82 @@ What is left
 
 
 <!-- ============================================================ -->
-<!-- TEAM ROLES -->
+<!-- 08 LIMITATIONS -->
 <!-- ============================================================ -->
 
-::: {#team .section-container}
+::: {.section-container}
 
 ::: {.eyebrow}
-Team ZJUI Meta
+08 · What is left
 :::
 
-## Team Roles {.section-title}
+## Limitations & Future Work {#limitations .section-title}
 
-::: {.team-grid}
+::: {.lede}
+What our numbers do not show yet, and what we would do next.
+:::
 
-::: {.team-card}
+::: {.grid .cols-2 .is-narrow}
+
+::: {.card}
+### More real flights
+
+Each real-flight number comes from one logged flight on one layout. Repeated flights, other layouts and real disturbances would turn the demonstration into a statistic; ground effect, propeller wash and real latency are not modelled.
+:::
+
+::: {.card}
+### Impulses right before a gate
+
+A 0.4 N push 0.1 s before a 0.13 m-margin opening at full speed cannot be absorbed by a nominal MPC; a lower speed command removes most of these failures.
+:::
+
+::: {.card}
+### Hard layouts
+
+The network never saw the slow Hybrid A\* references of the environment's random layouts; adding them to DAgger is next. The search runs in Python (1–35 s, once before take-off).
+:::
+
+::: {.card}
+### Supervision
+
+A supervisor that hands control back to MPCC when the drone leaves the corridor would combine the network's low cost with MPCC's recovery.
+:::
+
+:::
+
+:::
+
+
+<!-- ============================================================ -->
+<!-- 09 TEAM -->
+<!-- ============================================================ -->
+
+::: {.section-container}
+
+::: {.eyebrow}
+09 · Team ZJUI Meta
+:::
+
+## Team Roles {#team .section-title}
+
+::: {.grid .cols-4}
+
+::: {.card}
 ### Hanbin Zheng
 Classical control and planning; hardware debugging and flight recording
 :::
 
-::: {.team-card}
+::: {.card}
 ### Xiang Li
 Learning and training; hardware setup
 :::
 
-::: {.team-card}
+::: {.card}
 ### Shengrui Wang
 Evaluation; state-based controller stress tests; hardware flight operation and safety tooling
 :::
 
-::: {.team-card}
+::: {.card}
 ### Siyuan Wang
 Simulation integration, presentation and project website; hardware setup
 :::
@@ -824,12 +1042,12 @@ Simulation integration, presentation and project website; hardware setup
 
 
 <!-- ============================================================ -->
-<!-- REFERENCES -->
+<!-- REFERENCES + BIBTEX -->
 <!-- ============================================================ -->
 
 ::: {.section-container}
 
-## References {.section-title}
+## References {#references .section-title}
 
 ::: {.content-text .refs}
 
@@ -843,16 +1061,7 @@ Simulation integration, presentation and project website; hardware setup
 
 :::
 
-:::
-
-
-<!-- ============================================================ -->
-<!-- BIBTEX -->
-<!-- ============================================================ -->
-
-::: {.section-container}
-
-## BibTeX {.section-title}
+### BibTeX {.subhead}
 
 ```bibtex
 @misc{zjuimeta2026crazydrone,
